@@ -1,0 +1,6 @@
+{
+  "name": "Gynae Care by Dr. Amna Zaigham",
+  "description": "Women's healthcare clinic and maternity hospital in Abdullahpur, Faisalabad offering appointment booking, online video consultations, and medical report uploads.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
