@@ -42,9 +42,36 @@
   animation: pageEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes reviewsMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.reviews-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: reviewsMarquee 32s linear infinite;
+  will-change: transform;
+}
+
+.reviews-marquee-wrapper:hover .reviews-marquee-track,
+.reviews-marquee-wrapper:focus-within .reviews-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-transition {
     animation: none;
+  }
+  .reviews-marquee-track {
+    animation: none;
+  }
+  .reviews-marquee-wrapper {
+    overflow-x: auto;
   }
   html {
     scroll-behavior: auto;

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, ExternalLink, MapPin, Phone, Clock } from 'lucide-react';
-import { ClinicImage } from '../components/ClinicImage';
-import { CLINIC_IMAGES, CLINIC_INFO } from '../data/clinicData';
+import { ClinicLocationMap } from '../components/ClinicLocationMap';
+import { GoogleReviewsSection } from '../components/GoogleReviewsSection';
+import { CLINIC_INFO } from '../data/clinicData';
 import type { ContactInquiry, PageRoute } from '../types';
 
 interface ContactPageProps {
@@ -61,13 +62,9 @@ export function ContactPage({ onAddInquiry, onNavigate }: ContactPageProps) {
       </div>
 
       <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-        {/* Left: Clinic Details + Photo */}
+        {/* Left: Interactive Clinic Map + Details */}
         <div className="lg:col-span-6 space-y-6">
-          <ClinicImage
-            src={CLINIC_IMAGES.lounge}
-            alt="Gynae Care entrance lobby and seating area in Abdullahpur, Faisalabad"
-            containerClassName="rounded-xl border border-neutral-200 aspect-[16/10] w-full"
-          />
+          <ClinicLocationMap heightClass="h-[220px] sm:h-[240px]" compactFooter />
 
           <div className="bg-white border border-neutral-200 rounded-xl divide-y divide-neutral-100">
             <div className="p-5 flex items-start gap-3.5">
@@ -243,6 +240,15 @@ export function ContactPage({ onAddInquiry, onNavigate }: ContactPageProps) {
           )}
         </div>
       </div>
+
+      {/* Live Google Reviews Section */}
+      <section className="mt-14 pt-12 border-t border-neutral-200/80">
+        <GoogleReviewsSection
+          eyebrow="Patient Experiences"
+          heading="Reviews from Google Maps"
+          description="Feedback shared directly on Google by patients and families who visited Gynae Care by Dr. Amna Zaigham."
+        />
+      </section>
     </div>
   );
 }

@@ -1,5 +1,27 @@
 import { useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
-import { Download, Eye, FileText, Trash2, UploadCloud, X, Search } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  Camera,
+  Check,
+  ClipboardList,
+  Download,
+  Droplets,
+  Eye,
+  FileText,
+  FolderOpen,
+  Lock,
+  MessageCircle,
+  Plus,
+  ScanLine,
+  Search,
+  Trash2,
+  UploadCloud,
+  Video,
+  X,
+} from 'lucide-react';
+import { ClinicImage } from '../components/ClinicImage';
+import { CLINIC_IMAGES, CLINIC_INFO } from '../data/clinicData';
 import type { MedicalReport, PageRoute, ReportCategory } from '../types';
 import { formatBytes, formatDateDisplay } from '../utils/storage';
 
@@ -24,6 +46,7 @@ const ACCEPTED_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/web
 
 export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }: ReportsPageProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<{
@@ -139,6 +162,20 @@ export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }
     });
   }, [reports, filterCategory, searchQuery]);
 
+  const stats = useMemo(() => {
+    const scans = reports.filter((r) => r.category === 'Ultrasound Scan').length;
+    const labs = reports.filter(
+      (r) => r.category === 'Blood Test' || r.category === 'Hormone Panel'
+    ).length;
+    const totalBytes = reports.reduce((sum, r) => sum + r.fileSize, 0);
+    return { total: reports.length, scans, labs, totalBytes };
+  }, [reports]);
+
+  const buildWhatsappReportUrl = (rep: MedicalReport) => {
+    const text = `Assalam-o-Alaikum Dr. Amna Zaigham, I have uploaded a medical report to share for my consultation.\nTitle: ${rep.title}\nCategory: ${rep.category}\nPatient: ${rep.patientName}\nDate: ${formatDateDisplay(rep.reportDate)}${rep.notes ? `\nNotes: ${rep.notes}` : ''}`;
+    return `${CLINIC_INFO.whatsappBase}?text=${encodeURIComponent(text)}`;
+  };
+
   return (
     <div className="page-transition max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-16 pb-12">
       {/* Header */}
@@ -153,22 +190,54 @@ export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('/appointments')}
-          className="px-5 py-2.5 text-sm font-medium text-neutral-800 border border-neutral-300 hover:border-neutral-400 bg-white rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer w-fit"
-        >
-          Attach to Appointment
-        </button>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate('/consultation')}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-neutral-800 border border-neutral-300 hover:border-neutral-400 bg-white rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Video className="w-4 h-4 text-rose-900" aria-hidden="true" />
+            Video Consult
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('/appointments')}
+            className="px-5 py-2.5 text-sm font-medium text-white bg-rose-900 hover:bg-rose-950 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Attach to Appointment
+          </button>
+        </div>
+      </div>
+
+      {/* Vault Summary Strip */}
+      <div className="mt-8 pt-6 pb-2 border-t border-neutral-200 grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div>
+          <p className="text-xs text-neutral-500">Saved Reports</p>
+          <p className="mt-1 text-xl font-semibold text-neutral-900 tabular-nums">{stats.total}</p>
+        </div>
+        <div>
+          <p className="text-xs text-neutral-500">Ultrasound Scans</p>
+          <p className="mt-1 text-xl font-semibold text-neutral-900 tabular-nums">{stats.scans}</p>
+        </div>
+        <div>
+          <p className="text-xs text-neutral-500">Lab &amp; Hormone Tests</p>
+          <p className="mt-1 text-xl font-semibold text-neutral-900 tabular-nums">{stats.labs}</p>
+        </div>
+        <div>
+          <p className="text-xs text-neutral-500">Device Storage Used</p>
+          <p className="mt-1 text-xl font-semibold text-neutral-900 tabular-nums">
+            {formatBytes(stats.totalBytes)}
+          </p>
+        </div>
       </div>
 
       {/* Upload Form Card */}
       <form
         onSubmit={handleUploadSubmit}
-        className="mt-10 bg-white border border-neutral-200 rounded-xl p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8"
+        className="mt-6 bg-white border border-neutral-200 rounded-xl p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8"
       >
         {/* Dropzone */}
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-5 flex flex-col">
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -185,10 +254,10 @@ export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }
                 fileInputRef.current?.click();
               }
             }}
-            className={`h-full min-h-[220px] rounded-xl border-2 border-dashed flex flex-col items-center justify-center p-6 text-center transition-colors cursor-pointer ${
+            className={`flex-1 min-h-[280px] rounded-xl border-2 border-dashed flex flex-col items-center justify-between p-6 text-center transition-colors cursor-pointer ${
               dragActive
-                ? 'border-rose-900 bg-rose-50/50'
-                : 'border-neutral-300 hover:border-rose-900/50 bg-neutral-50/60'
+                ? 'border-rose-900 bg-rose-50/60'
+                : 'border-neutral-300 hover:border-rose-900/50 bg-[#FAFAFB]'
             }`}
           >
             <input
@@ -201,35 +270,108 @@ export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }
                 if (file) processFile(file);
               }}
             />
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) processFile(file);
+              }}
+            />
+
             {selectedFile ? (
-              <div className="space-y-3">
+              <div className="flex-1 flex flex-col items-center justify-center space-y-3 py-4">
                 {selectedFile.fileType.startsWith('image/') ? (
                   <img
                     src={selectedFile.dataUrl}
                     alt="Selected report preview"
-                    className="w-28 h-28 object-cover rounded-lg border border-neutral-200 mx-auto"
+                    className="w-32 h-32 object-cover rounded-lg border border-neutral-200 mx-auto shadow-xs"
                   />
                 ) : (
-                  <FileText className="w-10 h-10 text-rose-900 mx-auto" aria-hidden="true" />
+                  <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-rose-50 text-rose-900">
+                    <FileText className="w-7 h-7" aria-hidden="true" />
+                  </span>
                 )}
                 <div>
-                  <p className="text-sm font-medium text-neutral-900 break-all">{selectedFile.fileName}</p>
-                  <p className="text-xs text-neutral-500 mt-0.5 tabular-nums">
-                    {formatBytes(selectedFile.fileSize)} · Click to replace
+                  <p className="text-sm font-medium text-neutral-900 break-all max-w-[260px]">
+                    {selectedFile.fileName}
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-1 tabular-nums">
+                    {formatBytes(selectedFile.fileSize)} · Ready to save
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    fileInputRef.current?.click();
+                  }}
+                  className="text-xs font-medium text-rose-900 hover:underline cursor-pointer"
+                >
+                  Choose a different file
+                </button>
               </div>
             ) : (
-              <div className="space-y-2.5">
-                <UploadCloud className="w-9 h-9 text-rose-900/70 mx-auto" aria-hidden="true" />
-                <p className="text-sm font-medium text-neutral-900">
-                  Drag and drop report, or click to browse
-                </p>
-                <p className="text-xs text-neutral-500">
-                  Supports PDF, JPG, PNG, WEBP · Max 5 MB per file
+              <div className="flex-1 flex flex-col items-center justify-center space-y-3 py-3">
+                <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-rose-50 ring-1 ring-rose-900/15 text-rose-900">
+                  <UploadCloud className="w-7 h-7" aria-hidden="true" />
+                </span>
+                <div className="space-y-1">
+                  <p className="text-sm md:text-base font-semibold text-neutral-900">
+                    Drag &amp; drop your medical report
+                  </p>
+                  <p className="text-xs text-neutral-500 max-w-[260px] mx-auto leading-relaxed">
+                    Choose a PDF or clear photo from your device, or snap one with your camera.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-rose-900 hover:bg-rose-950 rounded-md transition-colors cursor-pointer"
+                  >
+                    <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                    Browse File
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      cameraInputRef.current?.click();
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-neutral-800 bg-white border border-neutral-300 hover:border-rose-900/40 rounded-md transition-colors cursor-pointer"
+                  >
+                    <Camera className="w-3.5 h-3.5 text-rose-900" aria-hidden="true" />
+                    Take Photo
+                  </button>
+                </div>
+
+                <p className="text-[11px] text-neutral-500 pt-1">
+                  PDF · JPG · PNG · WEBP · Max 5 MB
                 </p>
               </div>
             )}
+
+            {/* Accepted reports checklist inside dropzone */}
+            <div className="w-full pt-4 mt-4 border-t border-neutral-200/80 text-left space-y-1.5">
+              {[
+                'Ultrasound scans (OB, Pelvic, Anomaly)',
+                'Blood, sugar & hormone panels (CBC, PCOS, TSH)',
+                'Prescriptions & hospital discharge slips',
+              ].map((item) => (
+                <p key={item} className="flex items-start gap-2 text-xs text-neutral-600">
+                  <Check className="w-3.5 h-3.5 text-rose-900 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{item}</span>
+                </p>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -329,12 +471,38 @@ export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }
             >
               Save Report
             </button>
-            <span className="text-xs text-neutral-500">
-              Files stay strictly in your browser storage.
+            <span className="inline-flex items-center gap-1.5 text-xs text-neutral-500">
+              <Lock className="w-3.5 h-3.5 text-neutral-400" aria-hidden="true" />
+              Stored privately in your browser only.
             </span>
           </div>
         </div>
       </form>
+
+      {/* Helpful Upload & Consultation Guide */}
+      <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 py-6 border-t border-b border-neutral-200">
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-rose-900 tabular-nums">01.</p>
+          <h2 className="text-sm font-semibold text-neutral-900 font-sans">Take clear, bright photos</h2>
+          <p className="text-xs text-neutral-600 leading-relaxed">
+            Lay paper reports flat under daylight with zero shadows so Dr. Amna Zaigham can read every lab value clearly.
+          </p>
+        </div>
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-rose-900 tabular-nums">02.</p>
+          <h2 className="text-sm font-semibold text-neutral-900 font-sans">Label with exact date</h2>
+          <p className="text-xs text-neutral-600 leading-relaxed">
+            Include the scan or test date so previous trimesters, hemoglobin levels, or hormone panels stay ordered properly.
+          </p>
+        </div>
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-rose-900 tabular-nums">03.</p>
+          <h2 className="text-sm font-semibold text-neutral-900 font-sans">Link before your visit</h2>
+          <p className="text-xs text-neutral-600 leading-relaxed">
+            Attach saved reports when booking an appointment, opening the Video Room, or sending directly via WhatsApp.
+          </p>
+        </div>
+      </div>
 
       {/* Vault List */}
       <section className="mt-12">
@@ -370,16 +538,115 @@ export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }
         </div>
 
         {filteredReports.length === 0 ? (
-          <div className="bg-white border border-neutral-200 rounded-xl p-10 text-center">
-            <FileText className="w-8 h-8 text-neutral-400 mx-auto mb-3" aria-hidden="true" />
-            <p className="text-base font-medium text-neutral-900">
-              {reports.length === 0 ? 'No medical reports uploaded yet' : 'No matching reports found'}
-            </p>
-            <p className="text-sm text-neutral-500 mt-1">
-              {reports.length === 0
-                ? 'Use the upload box above to store your scans, lab tests, or prescriptions.'
-                : 'Try adjusting your search or category filter.'}
-            </p>
+          <div className="bg-white border border-neutral-200 rounded-xl p-8 md:p-10">
+            <div className="text-center max-w-lg mx-auto">
+              <span className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-rose-50 ring-1 ring-rose-900/15 text-rose-900 mx-auto mb-3.5">
+                <FileText className="w-6 h-6" aria-hidden="true" />
+              </span>
+              <p className="font-display text-2xl font-semibold text-neutral-900">
+                {reports.length === 0 ? 'Start your medical records folder' : 'No matching reports found'}
+              </p>
+              <p className="text-sm text-neutral-600 mt-1.5 leading-relaxed">
+                {reports.length === 0
+                  ? 'Select a common report category below to upload your scans, lab slips, or prescriptions directly.'
+                  : 'Try adjusting your search query or switching back to All categories.'}
+              </p>
+            </div>
+
+            {reports.length === 0 ? (
+              <>
+                <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {(
+                    [
+                      {
+                        cat: 'Ultrasound Scan' as ReportCategory,
+                        label: 'Ultrasound Scan',
+                        hint: 'OB, growth, pelvic & anomaly',
+                        Icon: ScanLine,
+                      },
+                      {
+                        cat: 'Blood Test' as ReportCategory,
+                        label: 'Blood Test (CBC)',
+                        hint: 'Hemoglobin, sugar, urine routine',
+                        Icon: Droplets,
+                      },
+                      {
+                        cat: 'Hormone Panel' as ReportCategory,
+                        label: 'Hormone / PCOS Panel',
+                        hint: 'TSH, prolactin, LH, FSH, AMH',
+                        Icon: Activity,
+                      },
+                      {
+                        cat: 'Prescription' as ReportCategory,
+                        label: 'Prescription Slip',
+                        hint: 'Past doctor visits & medicines',
+                        Icon: ClipboardList,
+                      },
+                    ]
+                  ).map(({ cat, label, hint, Icon }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        setCategory(cat);
+                        setTitle(label);
+                        window.scrollTo({ top: 180, behavior: 'smooth' });
+                        window.setTimeout(() => fileInputRef.current?.click(), 250);
+                      }}
+                      className="group text-left p-5 rounded-xl border border-neutral-200 hover:border-rose-900/50 bg-[#FAFAFB] hover:bg-rose-50/40 transition-all duration-150 cursor-pointer flex flex-col justify-between gap-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-white border border-neutral-200 text-rose-900 group-hover:border-rose-900/30 transition-colors">
+                          <Icon className="w-4 h-4" aria-hidden="true" />
+                        </span>
+                        <Plus className="w-4 h-4 text-neutral-400 group-hover:text-rose-900 shrink-0" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <span className="block text-sm font-semibold text-neutral-900 group-hover:text-rose-900">
+                          {label}
+                        </span>
+                        <p className="text-xs text-neutral-500 mt-1 leading-relaxed">{hint}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.scrollTo({ top: 180, behavior: 'smooth' });
+                      window.setTimeout(() => fileInputRef.current?.click(), 250);
+                    }}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-rose-900 hover:bg-rose-950 rounded-md transition-colors cursor-pointer"
+                  >
+                    <UploadCloud className="w-4 h-4" aria-hidden="true" />
+                    Upload First Report
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-neutral-800 bg-white border border-neutral-300 hover:border-rose-900/40 rounded-md transition-colors cursor-pointer"
+                  >
+                    <Camera className="w-4 h-4 text-rose-900" aria-hidden="true" />
+                    Scan With Camera
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="mt-6 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterCategory('All');
+                    setSearchQuery('');
+                  }}
+                  className="px-4 py-2 text-xs font-medium text-rose-900 border border-rose-200 bg-rose-50 hover:bg-rose-100 rounded-md cursor-pointer"
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -425,7 +692,7 @@ export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }
                   </div>
 
                   <div className="pt-3 border-t border-neutral-100 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <button
                         type="button"
                         onClick={() => setPreviewReport(rep)}
@@ -442,6 +709,15 @@ export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }
                         <Download className="w-3.5 h-3.5" aria-hidden="true" />
                         Download
                       </a>
+                      <a
+                        href={buildWhatsappReportUrl(rep)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-800 hover:underline"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        Share
+                      </a>
                     </div>
                     <button
                       type="button"
@@ -457,6 +733,47 @@ export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }
             ))}
           </div>
         )}
+      </section>
+
+      {/* Doctor Report Review Banner featuring real cleaned consultation room */}
+      <section className="mt-12 bg-white border border-neutral-200 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <div className="lg:col-span-5">
+          <ClinicImage
+            src={CLINIC_IMAGES.consult}
+            alt="Dr. Amna Zaigham consultation room with ultrasound machine"
+            containerClassName="aspect-[16/10] lg:aspect-auto lg:h-full w-full"
+          />
+        </div>
+        <div className="lg:col-span-7 p-6 md:p-8 flex flex-col justify-center space-y-4">
+          <p className="text-xs text-neutral-500">
+            In-Clinic &amp; Remote Review · {CLINIC_INFO.addressLine1}
+          </p>
+          <h2 className="font-display text-2xl md:text-3xl font-semibold text-neutral-900 tracking-tight [text-wrap:balance]">
+            Have your reports reviewed by {CLINIC_INFO.doctorName}
+          </h2>
+          <p className="text-sm text-neutral-600 leading-relaxed max-w-xl">
+            Once your ultrasound scans or blood tests are saved, attach them to an appointment slot or walk through every value clearly during an online video consultation—no repeat hospital trips needed for routine follow-ups.
+          </p>
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigate('/consultation')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-rose-900 hover:bg-rose-950 rounded-md transition-colors cursor-pointer"
+            >
+              Start Video Consult
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <a
+              href={`${CLINIC_INFO.whatsappBase}?text=${encodeURIComponent('Assalam-o-Alaikum, I would like to have my medical reports reviewed by Dr. Amna Zaigham.')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-neutral-800 border border-neutral-300 hover:border-neutral-400 bg-white rounded-md transition-colors"
+            >
+              <MessageCircle className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+              Message {CLINIC_INFO.phoneDisplay}
+            </a>
+          </div>
+        </div>
       </section>
 
       {/* Report Full Preview Modal */}
@@ -480,6 +797,15 @@ export function ReportsPage({ reports, onAddReport, onDeleteReport, onNavigate }
                 <h3 className="text-base font-semibold text-neutral-900 truncate">{previewReport.title}</h3>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={buildWhatsappReportUrl(previewReport)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-emerald-900 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-md"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  WhatsApp
+                </a>
                 <a
                   href={previewReport.dataUrl}
                   download={previewReport.fileName}

@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { ClinicImage } from '../components/ClinicImage';
+import { GoogleReviewsSection } from '../components/GoogleReviewsSection';
 import { CLINIC_IMAGES, CLINIC_INFO } from '../data/clinicData';
 import type { PageRoute } from '../types';
 
@@ -160,7 +161,14 @@ export function HomePage({ onNavigate, appointmentCount, reportCount }: HomePage
             >
               {CLINIC_INFO.phoneDisplay}
             </a>
-            <p className="mt-0.5 text-xs text-neutral-500">Phone &amp; WhatsApp bookings</p>
+            <a
+              href={`${CLINIC_INFO.whatsappBase}?text=${encodeURIComponent('Assalam-o-Alaikum, I would like to book an appointment with Dr. Amna Zaigham.')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-0.5 inline-block text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline"
+            >
+              Chat on WhatsApp →
+            </a>
           </div>
           <div>
             <p className="text-xs font-medium text-neutral-500">Maternity Emergency</p>
@@ -327,6 +335,14 @@ export function HomePage({ onNavigate, appointmentCount, reportCount }: HomePage
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Google Patient Reviews & Clinic Location Map */}
+      <section
+        id="reviews-section"
+        className="scroll-mt-20 max-w-6xl mx-auto px-5 md:px-8 py-10 md:py-14 border-t border-neutral-200/80"
+      >
+        <GoogleReviewsSection includeMap />
       </section>
     </div>
   );
