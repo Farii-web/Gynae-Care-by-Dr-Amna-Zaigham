@@ -107,32 +107,53 @@ function ClinicPlaceLoader({ onStateChange, retrySignal }: PlaceLoaderProps) {
 
       const promise = (async (): Promise<ClinicPlaceData | null> => {
         const PlaceClass = placesLibrary.Place;
-        const { places } = await PlaceClass.searchByText({
-          textQuery: CLINIC_INFO.placeSearchQuery,
-          fields: [
-            'id',
-            'displayName',
-            'formattedAddress',
-            'location',
-          ],
-          language: 'en',
-          region: 'PK',
-          maxResultCount: 1,
-        });
+        let match: InstanceType<typeof PlaceClass> | undefined;
 
-        const match = places?.[0];
+        try {
+          const { places } = await PlaceClass.searchByText({
+            textQuery: CLINIC_INFO.placeSearchQuery,
+            fields: [
+              'id',
+              'displayName',
+              'formattedAddress',
+              'location',
+              'rating',
+              'userRatingCount',
+              'reviews',
+              'googleMapsURI',
+            ],
+            language: 'en',
+            region: 'pk',
+            maxResultCount: 1,
+          });
+          match = places?.[0];
+        } catch (primaryErr) {
+          if (isQuotaError(primaryErr)) {
+            throw primaryErr;
+          }
+          // Fallback to core search fields if extended field mask is rejected
+          const { places } = await PlaceClass.searchByText({
+            textQuery: CLINIC_INFO.placeSearchQuery,
+            fields: ['id', 'displayName', 'formattedAddress', 'location'],
+            language: 'en',
+            region: 'pk',
+            maxResultCount: 1,
+          });
+          match = places?.[0];
+        }
+
         if (!match) return null;
 
-        // Fetch full details (reviews + googleMapsURI) separately via Place Details (New)
-        try {
-          await match.fetchFields({
-            fields: ['reviews', 'rating', 'userRatingCount', 'googleMapsURI'],
-          });
-        } catch (detailsErr) {
-          if (isQuotaError(detailsErr)) {
-            window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-          } else {
-            console.warn('Could not load extended Google place reviews:', detailsErr);
+        // Only call fetchFields if reviews were not already returned in searchByText
+        if (!Array.isArray(match.reviews) || match.reviews.length === 0) {
+          try {
+            await match.fetchFields({
+              fields: ['reviews', 'rating', 'userRatingCount', 'googleMapsURI'],
+            });
+          } catch (detailsErr) {
+            if (isQuotaError(detailsErr)) {
+              window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+            }
           }
         }
 

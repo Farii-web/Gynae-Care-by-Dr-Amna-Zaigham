@@ -231,6 +231,10 @@ export function GoogleReviewsSection({
                   </span>
                   <StarRow rating={place.rating} size="sm" />
                 </>
+              ) : status === 'loading' ? (
+                <span className="text-xs font-medium text-neutral-500 animate-pulse">
+                  Loading Google rating…
+                </span>
               ) : (
                 <span className="text-xs font-medium text-neutral-700">Google Rating</span>
               )}
