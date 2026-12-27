@@ -114,18 +114,27 @@ function ClinicPlaceLoader({ onStateChange, retrySignal }: PlaceLoaderProps) {
             'displayName',
             'formattedAddress',
             'location',
-            'rating',
-            'userRatingCount',
-            'reviews',
-            'googleMapsURI',
           ],
           language: 'en',
-          region: 'pk',
+          region: 'PK',
           maxResultCount: 1,
         });
 
         const match = places?.[0];
         if (!match) return null;
+
+        // Fetch full details (reviews + googleMapsURI) separately via Place Details (New)
+        try {
+          await match.fetchFields({
+            fields: ['reviews', 'rating', 'userRatingCount', 'googleMapsURI'],
+          });
+        } catch (detailsErr) {
+          if (isQuotaError(detailsErr)) {
+            window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+          } else {
+            console.warn('Could not load extended Google place reviews:', detailsErr);
+          }
+        }
 
         const loc = match.location;
         const coords =
@@ -140,7 +149,8 @@ function ClinicPlaceLoader({ onStateChange, retrySignal }: PlaceLoaderProps) {
 
         interface RawGoogleReview {
           rating?: number | null;
-          text?: string | null;
+          text?: string | { text?: string | null } | null;
+          originalText?: string | { text?: string | null } | null;
           relativePublishTimeDescription?: string | null;
           publishTime?: Date | string | null;
           authorAttribution?: {
@@ -150,16 +160,25 @@ function ClinicPlaceLoader({ onStateChange, retrySignal }: PlaceLoaderProps) {
           } | null;
         }
 
+        const extractText = (value: RawGoogleReview['text']): string => {
+          if (typeof value === 'string') return value.trim();
+          if (value && typeof value === 'object' && typeof value.text === 'string') {
+            return value.text.trim();
+          }
+          return '';
+        };
+
         const rawReviews: RawGoogleReview[] = Array.isArray(match.reviews)
           ? (match.reviews as RawGoogleReview[])
           : [];
         const reviews: ClinicGoogleReview[] = rawReviews.map((rev: RawGoogleReview, idx: number) => {
           const author = rev.authorAttribution;
           const pubTime = rev.publishTime instanceof Date ? rev.publishTime.getTime() : null;
+          const body = extractText(rev.text) || extractText(rev.originalText);
           return {
             id: `${match.id ?? 'clinic'}-rev-${idx}-${author?.displayName ?? 'patient'}`,
             rating: typeof rev.rating === 'number' ? rev.rating : 5,
-            text: (rev.text ?? '').trim(),
+            text: body,
             relativePublishTimeDescription: rev.relativePublishTimeDescription ?? '',
             publishTimeMs: pubTime,
             authorName: author?.displayName || 'Google User',

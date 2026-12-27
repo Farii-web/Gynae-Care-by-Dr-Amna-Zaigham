@@ -302,35 +302,54 @@ export function GoogleReviewsSection({
       )}
 
       {/* Single-line running reviews ticker OR expanded grid when "More" clicked */}
-      {status === 'success' && reviews.length > 0 && !showAll && (
-        <div className="relative">
-          <div className="reviews-marquee-wrapper overflow-hidden py-1 -mx-1 px-1 [mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]">
-            <div className="reviews-marquee-track gap-4">
-              {reviews.map((rev) => (
-                <CompactReviewCard
-                  key={rev.id}
-                  review={rev}
-                  onMore={() => setShowAll(true)}
-                />
-              ))}
-              {reviews.map((rev) => (
-                <CompactReviewCard
-                  key={`clone-${rev.id}`}
-                  review={rev}
-                  onMore={() => setShowAll(true)}
-                  isClone
-                />
-              ))}
+      {status === 'success' && reviews.length > 0 && !showAll && (() => {
+        const minCardsPerHalf = 6;
+        const loopReviews: { rev: ClinicGoogleReview; key: string; duplicate: boolean }[] = [];
+        const repeats = Math.max(1, Math.ceil(minCardsPerHalf / reviews.length));
+        for (let r = 0; r < repeats; r += 1) {
+          for (const rev of reviews) {
+            loopReviews.push({
+              rev,
+              key: `set-${r}-${rev.id}`,
+              duplicate: r > 0,
+            });
+          }
+        }
+        return (
+          <div className="relative">
+            <div className="reviews-marquee-wrapper overflow-hidden py-1 -mx-1 px-1 [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-20px),transparent)]">
+              <div className="reviews-marquee-track">
+                <div className="flex shrink-0 gap-4 pr-4">
+                  {loopReviews.map((item) => (
+                    <CompactReviewCard
+                      key={item.key}
+                      review={item.rev}
+                      onMore={() => setShowAll(true)}
+                      isClone={item.duplicate}
+                    />
+                  ))}
+                </div>
+                <div className="flex shrink-0 gap-4 pr-4" aria-hidden="true">
+                  {loopReviews.map((item) => (
+                    <CompactReviewCard
+                      key={`clone-${item.key}`}
+                      review={item.rev}
+                      onMore={() => setShowAll(true)}
+                      isClone
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
+            <p className="mt-2 text-xs text-neutral-500 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <GoogleGMark className="w-3.5 h-3.5" />
+                Hover to pause · Click <strong className="font-semibold text-neutral-700">More</strong> to read all reviews
+              </span>
+            </p>
           </div>
-          <p className="mt-2 text-xs text-neutral-500 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5">
-              <GoogleGMark className="w-3.5 h-3.5" />
-              Hover to pause · Click <strong className="font-semibold text-neutral-700">More</strong> to read all reviews
-            </span>
-          </p>
-        </div>
-      )}
+        );
+      })()}
 
       {status === 'success' && reviews.length > 0 && showAll && (
         <div className="space-y-4">
@@ -374,8 +393,8 @@ export function GoogleReviewsSection({
               </p>
               <p className="mt-0.5 text-xs text-neutral-600 max-w-lg leading-relaxed">
                 {error
-                  ? `${error} Open our Google Maps listing directly to view verified reviews.`
-                  : 'Open our Google Maps listing to browse all verified patient reviews and ratings.'}
+                  ? `${error} Open our Google Maps listing directly to read verified reviews.`
+                  : 'Open our Google Maps listing directly to browse all verified patient reviews and ratings.'}
               </p>
             </div>
           </div>
