@@ -21,6 +21,44 @@ export const CLINIC_INFO = {
   days: 'Monday – Saturday',
 };
 
+export interface StaticGoogleReview {
+  id: string;
+  rating: number;
+  text: string;
+  relativeTime: string;
+  authorName: string;
+}
+
+export const GOOGLE_RATING_SUMMARY = {
+  rating: 5.0,
+  totalReviews: 187,
+};
+
+// Verbatim excerpts visible in the clinic's Google Maps reviews screenshot
+export const GOOGLE_REVIEWS: StaticGoogleReview[] = [
+  {
+    id: 'rev-sana-syed',
+    rating: 5,
+    text: 'I am extremely grateful to Dr. Amina Zaigham for the exceptional care,…',
+    relativeTime: '3 months ago',
+    authorName: 'Sana Syed',
+  },
+  {
+    id: 'rev-andleeb-rashid',
+    rating: 5,
+    text: 'I am really grateful to have found such a best doctor ever . Very kind hearted and…',
+    relativeTime: 'a week ago',
+    authorName: 'Andleeb Rashid',
+  },
+  {
+    id: 'rev-areeba-rafiq',
+    rating: 5,
+    text: "I'm extremely grateful to… exceptional care and su…",
+    relativeTime: 'Google review',
+    authorName: 'areeba rafiq',
+  },
+];
+
 export const CLINIC_IMAGES = {
   logoEmblem: '/src/assets/images/stethoscope_heartbeat_mark_1798282241316.jpg',
   heroDoctorBanner: '/src/assets/images/hero_doctor_hospital_bg_1798282597427.jpg',
